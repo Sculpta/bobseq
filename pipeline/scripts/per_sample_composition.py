@@ -31,6 +31,7 @@ CLI: per_sample_composition.py --bams <bam>... --run-json <cfg> --out <tsv>
 import argparse, collections, json, os, subprocess, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'run'))
+from sample_names import safe
 import star_taxonomy_illumina as st                                                # noqa: E402
 
 CATS = ['mRNA (protein-coding)', 'Ribosomal-protein mRNA',
@@ -198,10 +199,7 @@ def main():
         grouped[stem].append(b)
 
     def fname(s):
-        k = ''.join(c if (c.isalnum() or c in '-_.') else '_' for c in s)
-        while '__' in k:
-            k = k.replace('__', '_')
-        return k.strip('_')
+        return safe(s)
 
     # In library mode the denominator is this library's own reads for this sample -- the
     # exact set STAR was handed -- so unmapped stays visible per library instead of being
