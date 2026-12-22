@@ -39,7 +39,7 @@ common_path() {   # <arm dir>: definitions, composition, rarefaction, per-well t
 }
 
 # ---- sample sheet of the run: species per bobcode, the excluded wells, the 18 benchmark wells ----
-SAMPLES=$(python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print(' '.join(sorted(r['bobcode_labels'][c].replace(' ','_').replace('/','_') for c in r['bobcode_labels'])))" "$BM_RUN_JSON")
+SAMPLES=$(python3 -c "import json,sys; sys.path.insert(0, '$BM_ROOT/pipeline/scripts'); from sample_names import safe; r=json.load(open(sys.argv[1])); print(' '.join(sorted(safe(r['bobcode_labels'][c]) for c in r['bobcode_labels'])))" "$BM_RUN_JSON")
 python3 - "$BM_RUN_JSON" "$BM_CONFIG/units_excluded_24plex.tsv" "$HS" "$NAT" <<'PY'
 import json, sys
 rj, ex_table, hs, nat = sys.argv[1:5]
@@ -122,7 +122,7 @@ common_path "$HS"
 log "[bob57_24plex_pe_native] mate-1 records of the raw pair BAMs, names in the benchmark convention"
 mkdir -p "$NAT/parts"
 for S in $SAMPLES; do
-  code=$(python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print(next(c.upper() for c,l in r['bobcode_labels'].items() if l.replace(' ','_').replace('/','_')==sys.argv[2]))" "$BM_RUN_JSON" "$S")
+  code=$(python3 -c "import json,sys; sys.path.insert(0, '$BM_ROOT/pipeline/scripts'); from sample_names import safe; r=json.load(open(sys.argv[1])); print(next(c.upper() for c,l in r['bobcode_labels'].items() if safe(l)==sys.argv[2]))" "$BM_RUN_JSON" "$S")
   grep -qx "$code" "$NAT/wells_keep.txt" || continue
   echo "$S"
 done | xargs -P "$BM_THREADS" -I{} bash -c "[ -s '$NAT/parts/{}.bam' ] || python3 '$HERE/scripts/native_arm_mate1.py' '$DATA/bams/pairs_raw/{}_pairs_raw.bam' '$NAT/parts/{}.bam'"
